@@ -249,6 +249,47 @@
       .cf-algs.compact .cf-alg-label { font-size: 13px; font-weight: 700; color: var(--muted); min-width: 168px; }
       .cf-algs.compact .cf-alg .mv { min-width: 26px; padding: 2px 4px; font-size: 13.5px; border-radius: 6px; }
       @media (max-width: 480px) { .cf-algs.compact .cf-alg-label { min-width: 0; width: 100%; } }
+      /* Popup luyện tập riêng cho 1 thế OLL / F2L: khối chính của trang
+         được DI CHUYỂN vào popup khi mở (kèm hàng nút điều khiển, bàn
+         phím nước đi, thẻ demo / gợi ý / banner) và trả về đúng vị trí
+         cũ khi đóng — không có engine khối thứ hai. Màn rộng (≥820px):
+         khối bên trái, thông tin + công thức + hướng dẫn bên phải. Màn
+         hẹp: một cột, khối ở trên, thông tin ở dưới, popup cuộn trong
+         khung nhìn. */
+      #pmOverlay {
+        position: fixed; inset: 0; z-index: 200; display: none;
+        background: rgba(8, 12, 18, .58); overflow-y: auto; padding: 14px 10px 26px;
+      }
+      #pmOverlay.open { display: block; }
+      body.pm-open { overflow: hidden; }
+      .pm-dialog {
+        max-width: 1120px; margin: 0 auto; background: var(--bg); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 14px;
+      }
+      .pm-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+      .pm-head h2 { flex: 1; margin: 4px 0 0; font-size: 21px; line-height: 1.3; }
+      .pm-layout { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+      @media (min-width: 820px) {
+        .pm-layout { grid-template-columns: minmax(0, 540px) minmax(0, 1fr); }
+      }
+      .pm-cube-col, .pm-info-col { min-width: 0; }
+      .pm-cube-col .board { margin-top: 0; }
+      .pm-diagram { text-align: center; }
+      .pm-diagram .oll-diagram { width: 148px; height: 148px; margin: 0 auto; }
+      .pm-diagram .cube3d-diagram { width: 148px; height: 148px; margin: 0 auto; }
+      .pm-alg { margin-top: 8px; text-align: center; }
+      .pm-alg .alg .mv { min-width: 40px; padding: 6px 8px; font-size: 20px; border-radius: 9px; }
+      .pm-goal { font-size: 15px; line-height: 1.55; margin: 12px 0 0; }
+      .pm-actions { margin-top: 14px; }
+      .pm-actions .btn { flex: 1; min-height: 48px; }
+      .pm-feedback {
+        display: none; margin-top: 12px; border-radius: 12px; padding: 12px 14px;
+        background: rgba(30, 158, 98, .12); border: 1px solid var(--good);
+        font-size: 15px; line-height: 1.5;
+      }
+      .pm-feedback.show { display: block; }
+      .pm-feedback .big { font-size: 19px; font-weight: 800; display: block; margin-bottom: 2px; }
+      .pm-feedback button { margin-top: 8px; }
     </style>
   </head>
   <body>
@@ -317,7 +358,7 @@
 
           <div class="banner" id="banner"></div>
 
-          <div class="controls">
+          <div class="controls" id="mainControls">
             <button id="btnHint" class="primary" style="background:var(--accent);color:var(--accent-ink);border-color:var(--accent)">💡 Gợi ý</button>
             <button id="btnDemo">▶ Demo giải</button>
             <button id="btnUndo">↩ Quay lại</button>
@@ -335,7 +376,7 @@
             <button class="btn primary" id="btnInstall">📲 Cài app</button>
           </div>
 
-          <div class="movepad">
+          <div class="movepad" id="movePadPanel">
             <h3>Bấm từng mặt (khi vuốt khó)</h3>
             <div class="frame-line" id="frameLine"></div>
             <div class="grid" id="movePad"></div>
@@ -396,6 +437,7 @@
               <li><b>Tab Học OLL:</b> đủ 57 công thức OLL chuẩn quốc tế xếp theo nhóm hình. Mỗi thẻ có sơ đồ thế (nhìn từ trên xuống, cạnh dưới của sơ đồ là mặt trước, ô vàng = ô đang hướng lên mặt trên), nút “Luyện thế này” để đưa khối về đúng thế đó tự giải, và nút “Xem giải” để xem máy quay công thức. Ký hiệu chữ thường (r, l, f…) = xoay 2 lớp cùng lúc: mặt đó cộng lớp giữa kề nó; M = lớp giữa dọc. Chế độ “OLL · Ngẫu nhiên” ở tab Chơi &amp; luyện cho bạn một thế OLL bất kỳ để tự nhận diện và giải.</li>
               <li><b>Tab Học F2L:</b> đủ 41 thế F2L chuẩn cho khe trước–phải (dấu cộng trắng ở mặt dưới đã xong), xếp 10 nhóm. Mỗi thẻ có hình khối 3D nhỏ vẽ đúng thế (thấy mặt trên, mặt trước, mặt phải — kể cả thế cặp đang kẹt trong khe), nút “Luyện thế này” và nút “Xem giải” như tab OLL. Ký hiệu thêm: y / y′ = xoay cả khối theo / ngược chiều U (chỉ đổi cách cầm); d = xoay 2 lớp dưới cùng lúc. Chế độ “F2L · Ngẫu nhiên” ở tab Chơi &amp; luyện cho bạn một thế F2L bất kỳ để tự nhận diện và chèn cặp.</li>
               <li><b>Panel công thức đang luyện:</b> khi đang luyện một chế độ ở tab Chơi &amp; luyện (hoặc bấm “Luyện thế này” ở một thẻ OLL), panel ngay dưới khối hiện đúng công thức của bài đang làm — kèm sơ đồ thế với các bài OLL — để khỏi cuộn xuống thẻ công thức hay chuyển tab. Bấm ✕ ở góc panel để ẩn; bắt đầu ván chơi tự do mới thì panel tự tắt.</li>
+              <li><b>Popup luyện tập:</b> bấm “🎯 Luyện thế này” ở một thẻ OLL hoặc F2L là mở popup luyện riêng cho đúng thế đó — màn hình rộng thì khối ở bên trái, công thức và hướng dẫn ở bên phải; màn hình hẹp thì khối ở trên, thông tin ở dưới. Trong popup có nút “▶ Xem giải”, “↺ Xáo lại thế này” để dựng lại đúng thế và luyện lại, và nút Đóng (hoặc bấm vào nền mờ / phím Esc / nút Back) để quay lại tab đang xem.</li>
             </ul>
           </details>
         </div>
@@ -422,6 +464,37 @@
           </div>
         </div>
         <div id="f2lGroups"></div>
+      </div>
+    </div>
+
+    <!-- Popup luyện tập riêng cho 1 thế OLL / F2L: khối chính + các điều
+         khiển của trang được di chuyển vào đây khi popup mở và trả lại
+         nguyên vị trí khi đóng (xem openPracticePopup ở script dưới). -->
+    <div id="pmOverlay" role="dialog" aria-modal="true" aria-labelledby="pmTitle">
+      <div class="pm-dialog">
+        <div class="pm-head">
+          <h2 id="pmTitle">Luyện công thức</h2>
+          <button class="cf-close" id="pmCloseTop" aria-label="Đóng popup luyện tập">✕</button>
+        </div>
+        <div class="pm-layout">
+          <div class="pm-cube-col" id="pmCubeSlot"></div>
+          <div class="pm-info-col">
+            <div class="pm-diagram" id="pmDiagram"></div>
+            <div class="pm-alg" id="pmAlg"></div>
+            <p class="pm-goal" id="pmGoal"></p>
+            <div class="pm-feedback" id="pmFeedback" aria-live="polite">
+              <span id="pmFeedbackText"></span>
+              <br><button class="btn primary small" id="pmRetry">🔁 Luyện lại thế này</button>
+            </div>
+            <div class="mode-actions pm-actions">
+              <button class="btn primary" id="pmWatch">▶ Xem giải</button>
+              <button class="btn" id="pmResetBtn">↺ Xáo lại thế này</button>
+              <button class="btn" id="pmCloseBtn">✕ Đóng</button>
+            </div>
+            <div id="pmSideSlot"></div>
+          </div>
+        </div>
+        <div id="pmBottomSlot"></div>
       </div>
     </div>
 <script>
@@ -1945,6 +2018,19 @@ function checkGoal() {
   if (!roundActive || roundDone) return;
   if (queue.length || anim) return;
   const st = logicalStickers();
+  if (pmOpen && pmCase) {
+    // Popup luyện 1 thế OLL / F2L: mục tiêu là mục tiêu của chính thế đó
+    // (OLL: lật hướng xong tầng cuối + F2L nguyên — như chế độ OLL ngẫu
+    // nhiên; F2L: cặp đã vào khe, đủ 2 tầng dưới — như chế độ F2L ngẫu
+    // nhiên), phản hồi thành công hiện NGAY TRONG popup, không đóng popup.
+    if (goalFor(pmCase.type === 'oll' ? 'oll' : 'f2lr', st)) {
+      roundDone = true; stopTimer(); updateStats();
+      confetti();
+      buzz([45, 60, 45, 60, 90]);
+      showPmFeedback();
+    }
+    return;
+  }
   if (goalFor(mode, st)) {
     roundDone = true; stopTimer(); updateStats();
     confetti();
@@ -2436,7 +2522,7 @@ let demoPreparing = false;
 function isDemoActive() { return !!demo && (demo.state === 'playing' || demo.state === 'paused'); }
 function demoEase(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
 function setDemoLocks(on) {
-  const ids = ['btnHint', 'btnHintAgain', 'btnDoHint', 'btnDemo', 'btnScramble', 'btnReset', 'btnStartMode', 'btnShuffleMode', 'btnUndo', 'btnRedo', 'tabBtnPlay', 'tabBtnOll', 'tabBtnF2l', 'btnOllRandom', 'btnF2lRandom'];
+  const ids = ['btnHint', 'btnHintAgain', 'btnDoHint', 'btnDemo', 'btnScramble', 'btnReset', 'btnStartMode', 'btnShuffleMode', 'btnUndo', 'btnRedo', 'tabBtnPlay', 'tabBtnOll', 'tabBtnF2l', 'btnOllRandom', 'btnF2lRandom', 'pmWatch', 'pmResetBtn', 'pmRetry'];
   for (const id of ids) { const el = document.getElementById(id); if (el) el.disabled = on; }
   document.querySelectorAll('#modeChips .chip').forEach(ch => { ch.disabled = on; });
   document.querySelectorAll('.formula-apply, .oll-act, .f2l-act').forEach(b => { b.disabled = on; });
@@ -3146,7 +3232,7 @@ window.watchOll = watchOll;
       const b1 = document.createElement('button');
       b1.className = 'btn small oll-act';
       b1.textContent = '🎯 Luyện thế này';
-      b1.addEventListener('click', () => setupOllCase(n));
+      b1.addEventListener('click', () => openPracticePopup('oll', n));
       const b2 = document.createElement('button');
       b2.className = 'btn primary small oll-act';
       b2.textContent = '▶ Xem giải';
@@ -3218,7 +3304,7 @@ window.watchF2L = watchF2L;
       const b1 = document.createElement('button');
       b1.className = 'btn small f2l-act';
       b1.textContent = '🎯 Luyện thế này';
-      b1.addEventListener('click', () => setupF2LCase(n));
+      b1.addEventListener('click', () => openPracticePopup('f2l', n));
       const b2 = document.createElement('button');
       b2.className = 'btn primary small f2l-act';
       b2.textContent = '▶ Xem giải';
@@ -3231,9 +3317,162 @@ window.watchF2L = watchF2L;
   }
 })();
 
+// ---------- Popup luyện tập riêng cho 1 thế OLL / F2L ----------
+// Bấm "🎯 Luyện thế này" ở thẻ OLL (57) hoặc F2L (41) mở popup này thay
+// vì chỉ chuyển ngữ cảnh sang tab Chơi như trước. Popup KHÔNG có engine
+// khối riêng: phần tử khối chính (#board) cùng hàng nút điều khiển, bàn
+// phím nước đi, thẻ Demo, thẻ Gợi ý và banner được DI CHUYỂN vào popup
+// lúc mở (đánh dấu vị trí cũ bằng placeholder) và trả về đúng vị trí cũ
+// lúc đóng, nên vuốt xoay lớp / nút bấm mặt / undo-redo / gợi ý / demo
+// trong popup là đúng các điều khiển của trang, chạy trên cùng một
+// trạng thái ván và cùng cơ chế tự lưu như ván luyện từng thế trước đây
+// (setStickers + setCurrentFormula + roundActive). Trạng thái dựng thế
+// dùng đúng ollCaseStickers / f2lCaseStickers đã kiểm chứng của thẻ.
+let pmOpen = false;
+let pmCase = null;        // {type:'oll'|'f2l', n}
+let pmReturnTab = 'play'; // tab đang mở lúc bấm luyện — đóng popup thì quay lại tab đó
+let pmMoved = [];         // [{el, ph}] các phần tử đang được mượn vào popup
+let pmPushed = false;     // đã pushState cho lần mở popup này chưa (để nút Back của thiết bị đóng popup)
+let pmExpectPop = false;  // lần popstate sắp tới là do chính nút Đóng gọi history.back()
+const PM_MOVE_PLAN = [
+  ['board', 'pmCubeSlot'],
+  ['demoCard', 'pmSideSlot'], ['hintOut', 'pmSideSlot'], ['banner', 'pmSideSlot'],
+  ['mainControls', 'pmBottomSlot'], ['movePadPanel', 'pmBottomSlot']
+];
+function pmMoveIntoPopup() {
+  pmMoved = [];
+  for (const [id, slotId] of PM_MOVE_PLAN) {
+    const el = document.getElementById(id), slot = document.getElementById(slotId);
+    if (!el || !slot) continue;
+    const ph = document.createElement('span');
+    ph.style.display = 'none';
+    ph.setAttribute('data-pm-placeholder', id);
+    el.parentNode.insertBefore(ph, el);
+    slot.appendChild(el);
+    pmMoved.push({ el, ph });
+  }
+}
+function pmRestoreMoved() {
+  for (const { el, ph } of pmMoved) {
+    if (ph.parentNode) ph.parentNode.insertBefore(el, ph);
+    ph.remove();
+  }
+  pmMoved = [];
+}
+function pmAlgOf() { return pmCase.type === 'oll' ? OLL_ALGS[pmCase.n] : F2L_ALGS[pmCase.n]; }
+// Dựng lại đúng ván của thế đang luyện trong popup — cùng các bước như
+// setupOllCase / setupF2LCase (chỉ khác: không chuyển tab, không banner
+// ở tab Chơi). Dùng cho cả mở popup, "Xáo lại thế này" và "Luyện lại".
+function pmSetupCase() {
+  const { type, n } = pmCase;
+  hideBanner();
+  hidePmFeedback();
+  mode = 'free';
+  document.querySelectorAll('#modeChips .chip').forEach(ch => ch.classList.toggle('on', ch.dataset.mode === 'free'));
+  document.getElementById('modeName').textContent = (type === 'oll' ? 'OLL ' : 'F2L ') + n + ' — luyện tay';
+  setStickers(type === 'oll' ? ollCaseStickers(n, 0) : f2lCaseStickers(n, 0));
+  if (type === 'oll') {
+    setCurrentFormula({ kind: 'oll-case', title: 'OLL ' + n + ' — ' + ollGroupName(n), ollNum: n, ollRotU: 0, note: 'Khung chuẩn của sơ đồ: mặt vàng ở trên, cạnh dưới của sơ đồ là mặt trước — cầm khối khớp sơ đồ rồi làm công thức, không theo khung camera.', algs: [{ alg: OLL_ALGS[n] }] });
+  } else {
+    setCurrentFormula({ kind: 'f2l-case', title: 'F2L ' + n + ' — ' + f2lGroupName(n), f2lNum: n, f2lRotU: 0, note: 'Khung chuẩn của thế: dấu cộng trắng ở mặt dưới đã xong, khe cần chèn ở trước–phải, mặt vàng ở trên — cầm khối khớp hình khối 3D rồi làm công thức, không theo khung camera. y = xoay cả khối theo chiều U, y′ = ngược chiều U; d = xoay 2 lớp dưới cùng lúc.', algs: [{ alg: F2L_ALGS[n] }] });
+  }
+  roundActive = true;
+  updateModeDesc();
+  updateStats();
+  saveState();
+}
+function pmRenderInfo() {
+  const { type, n } = pmCase;
+  document.getElementById('pmTitle').textContent =
+    (type === 'oll' ? 'OLL ' + n + ' — ' : 'F2L ' + n + ' — ') + (type === 'oll' ? ollGroupName(n) : f2lGroupName(n));
+  document.getElementById('pmDiagram').innerHTML = type === 'oll'
+    ? ollDiagramSvg(flOf(ollCaseStickers(n, 0)))
+    : cube3dSvg(f2lCaseStickers(n, 0));
+  document.getElementById('pmAlg').innerHTML = algHtml(pmAlgOf());
+  document.getElementById('pmGoal').innerHTML = type === 'oll'
+    ? '<b>Mục tiêu:</b> từ đúng thế này, lật hướng toàn bộ tầng cuối để <b>cả 9 ô mặt trên đều vàng</b> mà 2 tầng dưới giữ nguyên. Cầm khối khớp sơ đồ: mặt vàng ở trên, cạnh dưới của sơ đồ là mặt trước. Tự xoay tay trên khối bên cạnh, hoặc bấm “▶ Xem giải” để xem máy quay công thức.'
+    : '<b>Mục tiêu:</b> ghép cặp góc + cạnh của thế này rồi <b>chèn vào khe trước–phải</b> cho đủ 2 tầng dưới. Khung chuẩn: dấu cộng trắng ở mặt dưới, mặt vàng ở trên, khe cần chèn ở trước–phải như hình khối 3D. Tự xoay tay trên khối bên cạnh, hoặc bấm “▶ Xem giải” để xem máy quay công thức.';
+}
+function showPmFeedback() {
+  const fb = document.getElementById('pmFeedback');
+  if (!fb || !pmCase) return;
+  document.getElementById('pmFeedbackText').innerHTML = pmCase.type === 'oll'
+    ? '<span class="big">🎉 Hoàn thành!</span>Bạn đã lật hướng xong thế <b>OLL ' + pmCase.n + '</b>: cả 9 ô mặt trên đều vàng, 2 tầng dưới còn nguyên — ' + moveCount + ' nước, thời gian ' + fmtTime(elapsedMs()) + '.'
+    : '<span class="big">🎉 Hoàn thành!</span>Bạn đã chèn xong cặp của thế <b>F2L ' + pmCase.n + '</b> vào khe trước–phải: đủ 2 tầng dưới — ' + moveCount + ' nước, thời gian ' + fmtTime(elapsedMs()) + '.';
+  fb.classList.add('show');
+}
+function hidePmFeedback() {
+  const fb = document.getElementById('pmFeedback');
+  if (fb) fb.classList.remove('show');
+}
+function openPracticePopup(type, n) {
+  const alg = type === 'oll' ? OLL_ALGS[n] : F2L_ALGS[n];
+  if (!alg) return;
+  if (isDemoActive()) interruptDemo();
+  if (!pmOpen) {
+    pmReturnTab = activeTab;
+    document.getElementById('pmOverlay').classList.add('open');
+    document.body.classList.add('pm-open');
+    pmMoveIntoPopup();
+    pmOpen = true;
+    if (!pmPushed) {
+      try { history.pushState({ pmCase: 1 }, ''); pmPushed = true; } catch (e) { /* không có history API: Esc / nút Đóng vẫn hoạt động */ }
+    }
+  }
+  pmCase = { type, n };
+  pmRenderInfo();
+  pmSetupCase();
+  document.getElementById('pmOverlay').scrollTop = 0;
+  requestAnimationFrame(fitCanvas); // khối vừa đổi chỗ + đổi kích thước hiển thị: đo lại canvas
+  setTimeout(fitCanvas, 120);
+}
+function closePracticePopup(fromPop) {
+  if (!pmOpen) return;
+  if (fsOn) setFs(false); // khối đang toàn màn hình trong popup: thu về trước khi trả chỗ
+  pmOpen = false;
+  pmCase = null;
+  hidePmFeedback();
+  document.getElementById('pmOverlay').classList.remove('open');
+  document.body.classList.remove('pm-open');
+  pmRestoreMoved();
+  setTab(pmReturnTab); // về đúng tab lúc mở (tab Học của thế vừa luyện), phần còn lại của trang giữ nguyên
+  if (fromPop) {
+    pmPushed = false;
+  } else if (pmPushed) {
+    pmPushed = false;
+    pmExpectPop = true;
+    try { history.back(); } catch (e) { pmExpectPop = false; }
+  }
+}
+window.addEventListener('popstate', () => {
+  if (pmExpectPop) { pmExpectPop = false; return; }
+  if (pmOpen) closePracticePopup(true); // nút Back của thiết bị / trình duyệt đóng popup thay vì rời trang
+});
+document.getElementById('pmOverlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closePracticePopup(false); // bấm vào nền mờ ngoài hộp popup
+});
+document.getElementById('pmCloseTop').addEventListener('click', () => closePracticePopup(false));
+document.getElementById('pmCloseBtn').addEventListener('click', () => closePracticePopup(false));
+document.getElementById('pmResetBtn').addEventListener('click', () => { if (pmCase) pmSetupCase(); });
+document.getElementById('pmRetry').addEventListener('click', () => { if (pmCase) pmSetupCase(); });
+document.getElementById('pmWatch').addEventListener('click', () => {
+  if (!pmCase) return;
+  const alg = pmAlgOf();
+  pmSetupCase(); // dựng lại đúng thế rồi mới quay công thức — như "Xem giải" ở thẻ
+  // Quay theo KHUNG CHUẨN của thế (parseAlgFull trên tọa độ khối) như
+  // watchOll / watchF2L — dãy nước luôn khớp sơ đồ / hình 3D của thẻ.
+  for (const mv of parseAlgFull(alg)) enqueueMove(mv, { dur: 300 });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && pmOpen) closePracticePopup(false);
+});
+window.__pmInfo = function () {
+  return pmOpen && pmCase ? { open: true, type: pmCase.type, n: pmCase.n, returnTab: pmReturnTab } : { open: false };
+};
+
 // keyboard
 document.addEventListener('keydown', e => {
-  if (activeTab !== 'play') return;
+  if (activeTab !== 'play' && !pmOpen) return; // popup luyện tập mở thì phím vẫn điều khiển khối trong popup
   if (e.ctrlKey && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); document.getElementById('btnUndo').click(); return; }
   const k = e.key.toUpperCase();
   if ('URFDLB'.includes(k) && k.length === 1 && !e.ctrlKey && !e.metaKey) {
